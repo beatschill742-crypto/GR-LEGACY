@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>González Robles & Asociados | Certeza en Comercio Exterior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // Auth Logic
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+        initAuth();
+
+        window.db = db;
+        window.appId = appId;
+        window.auth = auth;
+
+        // Listener para los mensajes (Admin Panel)
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const q = collection(db, 'artifacts', appId, 'public', 'data', 'prospectos');
+                onSnapshot(q, (snapshot) => {
+                    const list = document.getElementById('leads-list');
+                    if(!list) return;
+                    list.innerHTML = '';
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const row = document.createElement('div');
+                        row.className = 'p-4 border-b border-slate-100 last:border-0 text-sm';
+                        row.innerHTML = `
+                            <div class="flex justify-between mb-1">
+                                <strong class="text-navy uppercase">${data.nombre}</strong>
+                                <span class="text-accent font-bold">${data.empresa || 'N/A'}</span>
+                            </div>
+                            <p class="text-slate-600 mb-2">${data.mensaje}</p>
+                            <div class="flex gap-4 text-[10px] font-bold text-slate-400">
+                                <span>${data.email || 'Sin email'}</span>
+                                <span>${new Date(data.timestamp?.toDate()).toLocaleString() || ''}</span>
+                            </div>
+                        `;
+                        list.prepend(row);
+                    });
+                }, (error) => console.error("Error fetching leads:", error));
+            }
+        });
+    </script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#0F172A',
+                        accent: '#C2935C', // Oro Bronce
+                        slate: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        display: ['Playfair Display', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .hero-overlay {
+            background: linear-gradient(to bottom, rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.98));
+        }
+        .card-shadow {
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.1);
+        }
+        .text-balance { text-wrap: balance; }
+        body { overflow-x: hidden; width: 100%; }
+        .whatsapp-float {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: #25d366;
+            color: #FFF;
+            border-radius: 50px;
+            text-align: center;
+            font-size: 30px;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+            z-index: 100;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            background-color: #128c7e;
+        }
+    </style>
+</head>
+<body class="bg-slate text-navy font-sans antialiased">
+
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/525524888576?text=Hola,%20me%20gustaría%20recibir%20consultoría%20en%20comercio%20exterior." class="whatsapp-float" target="_blank">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <!-- Navegación -->
+    <nav id="navbar" class="fixed w-full z-50 transition-all duration-500 py-4 md:py-6 px-4 md:px-16 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <div class="h-8 md:h-10 w-[2px] bg-accent"></div>
+            <span class="font-display text-lg md:text-2xl tracking-wide text-white transition-colors duration-300" id="logo-text">GR <span class="text-accent">LEGACY</span></span>
+        </div>
+        <div class="hidden lg:flex gap-10 text-[10px] font-bold uppercase tracking-[0.2em] text-white/80" id="nav-links">
+            <a href="#trayectoria" class="hover:text-accent transition-colors">Trayectoria</a>
+            <a href="#especializacion" class="hover:text-accent transition-colors">Especialización</a>
+            <a href="#equipo" class="hover:text-accent transition-colors">La Firma</a>
+            <a href="#contacto" class="border border-accent text-accent px-6 py-2 hover:bg-accent hover:text-white transition-all">Contacto</a>
+        </div>
+        <div class="lg:hidden text-white cursor-pointer p-2" id="mobile-toggle">
+            <i class="fas fa-bars text-2xl"></i>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-screen flex items-center px-6 md:px-24 overflow-hidden bg-navy py-20">
+        <div class="absolute inset-0">
+            <img src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?q=80&w=2070&auto=format&fit=crop" alt="[Puerto de carga internacional]" class="w-full h-full object-cover opacity-30">
+            <div class="absolute inset-0 hero-overlay"></div>
+        </div>
+        
+        <div class="relative z-10 max-w-5xl w-full">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="h-[1px] w-8 md:w-12 bg-accent"></span>
+                <p class="text-accent font-bold uppercase tracking-[0.2em] md:tracking-[0.3em] text-[10px] md:text-xs">Experiencia Comprobada desde 1994</p>
+            </div>
+            <h1 class="font-display text-4xl md:text-7xl lg:text-8xl text-white leading-[1.2] md:leading-[1.1] mb-8 text-balance">
+                30 Años de Operación <br class="hidden md:block"> <span class="italic text-accent">con Respaldo Jurídico.</span>
+            </h1>
+            <p class="text-white/70 text-sm md:text-xl max-w-2xl leading-relaxed font-light border-l-2 border-accent pl-6 md:pl-8 mb-10 text-balance">
+                Fundada por <strong>Jesús González y Vianey Robles</strong>. Nuestra autoridad nace de tres décadas resolviendo la logística en campo, hoy blindada por una estructura legal que garantiza certeza total en sus aduanas.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-6">
+                <a href="#especializacion" class="bg-accent text-white px-8 md:px-10 py-4 font-bold uppercase text-[10px] tracking-widest hover:bg-white hover:text-navy transition-all inline-block text-center shadow-2xl">
+                    Nuestras Áreas de Práctica
+                </a>
+                <a href="#contacto" class="text-white border-b border-accent/50 pb-2 font-bold uppercase text-[10px] tracking-widest hover:border-accent transition-all inline-block text-center self-center sm:self-auto">
+                    Solicitar Consultoría
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trayectoria Operativa Real -->
+    <section id="trayectoria" class="py-16 md:py-32 bg-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+                <div class="relative order-2 lg:order-1">
+                    <img src="https://images.unsplash.com/photo-1521791055366-0d553872125f?q=80&w=2069&auto=format&fit=crop" alt="[Reunión de consultoría profesional]" class="w-full rounded-sm shadow-2xl grayscale hover:grayscale-0 transition-all duration-1000">
+                    <div class="absolute -bottom-6 -right-4 md:-bottom-10 md:-right-10 bg-navy p-6 md:p-10 text-white hidden sm:block border-b-4 border-accent">
+                        <span class="block text-3xl md:text-5xl font-display font-bold text-accent mb-2">30</span>
+                        <span class="text-[9px] md:text-[10px] uppercase font-bold tracking-[0.2em] leading-tight block">Años de dominio <br> operativo real.</span>
+                    </div>
+                </div>
+                <div class="order-1 lg:order-2">
+                    <h2 class="text-xs font-black uppercase tracking-[0.4em] text-accent mb-4">La Diferencia GR Legacy</h2>
+                    <h3 class="font-display text-3xl md:text-5xl mb-6 md:mb-8 text-navy leading-tight text-balance">Conocemos la aduana <br class="hidden md:block"> <span class="text-accent italic">desde adentro.</span></h3>
+                    <p class="text-navy/70 text-base md:text-lg leading-relaxed mb-8">
+                        No somos consultores de escritorio. Entendemos la complejidad del Comercio Exterior porque lo hemos operado día tras día durante tres décadas. Esta experiencia práctica es la que nos permite ofrecer soluciones jurídicas con un sentido de realidad que otras firmas no poseen.
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-6 md:gap-8">
+                        <div class="border-t border-slate-200 pt-6">
+                            <h4 class="font-bold text-navy mb-2 uppercase text-[10px] md:text-xs tracking-widest">Sentido Operativo</h4>
+                            <p class="text-sm text-navy/60">Interpretamos la normativa aduanera con visión logística real y técnica.</p>
+                        </div>
+                        <div class="border-t border-slate-200 pt-6">
+                            <h4 class="font-bold text-navy mb-2 uppercase text-[10px] md:text-xs tracking-widest">Seguridad Jurídica</h4>
+                            <p class="text-sm text-navy/60">Blindamos cada operación ante posibles contingencias fiscales y legales.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- La Firma Familiar (Fundadores) -->
+    <section id="equipo" class="py-16 md:py-32 bg-navy text-white">
+        <div class="max-w-7xl mx-auto px-6 text-center mb-16 md:mb-24">
+            <h2 class="text-accent font-bold uppercase tracking-[0.4em] text-[10px] mb-4">Liderazgo y Legado</h2>
+            <h3 class="font-display text-3xl md:text-6xl mb-6 text-balance text-white">González Robles & Asociados</h3>
+            <div class="w-20 md:w-24 h-1 bg-accent mx-auto"></div>
+        </div>
+
+        <div class="max-w-5xl mx-auto px-6">
+            <div class="border border-white/10 p-8 md:p-20 bg-white/[0.02] card-shadow text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-10 opacity-5 hidden lg:block">
+                    <i class="fas fa-shield-halved text-[150px]"></i>
+                </div>
+                <span class="text-accent text-[10px] font-bold uppercase tracking-widest mb-6 block">Socios Fundadores</span>
+                <h4 class="font-display text-4xl md:text-6xl mb-8">Jesús González & Vianey Robles</h4>
+                <div class="max-w-2xl mx-auto">
+                    <p class="text-white/70 text-lg md:text-xl leading-relaxed font-light mb-10">
+                        Con más de 30 años de trayectoria ininterrumpida en Comercio Exterior, han construido una firma basada en la ética y el conocimiento profundo del campo. Su liderazgo combina la experiencia operativa veterana con una estructura jurídica sólida para resolver los desafíos más complejos del comercio internacional.
+                    </p>
+                    <div class="inline-flex items-center gap-4 border-t border-white/10 pt-10">
+                        <div class="text-left">
+                            <p class="text-xs font-bold uppercase tracking-[0.2em] text-accent">Estatus de la Firma</p>
+                            <p class="text-lg font-display italic">Compromiso Familiar, Respaldo Profesional.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Áreas de Especialización -->
+    <section id="especializacion" class="py-16 md:py-32 bg-slate">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="max-w-3xl mb-12 md:mb-20">
+                <h2 class="text-accent font-bold uppercase tracking-[0.4em] text-[10px] mb-4">Especialización</h2>
+                <h3 class="font-display text-3xl md:text-5xl text-navy leading-tight">Consultoría Técnica y <br class="hidden md:block"> <span class="text-accent italic">Defensa Corporativa.</span></h3>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 border border-slate-200 overflow-hidden rounded-sm">
+                <div class="bg-white p-10 md:p-12 hover:bg-navy hover:text-white transition-all duration-500 group">
+                    <i class="fas fa-gavel text-accent text-2xl md:text-3xl mb-8 block"></i>
+                    <h4 class="font-display text-lg md:text-xl mb-4">Defensa Jurídica</h4>
+                    <p class="text-sm opacity-60 leading-relaxed font-light">Protección legal especializada ante PAMA y auditorías de comercio exterior.</p>
+                </div>
+                <div class="bg-white p-10 md:p-12 hover:bg-navy hover:text-white transition-all duration-500 group">
+                    <i class="fas fa-file-signature text-accent text-2xl md:text-3xl mb-8 block"></i>
+                    <h4 class="font-display text-lg md:text-xl mb-4">Clasificación</h4>
+                    <p class="text-sm opacity-60 leading-relaxed font-light">Determinación técnica de fracciones con sustento legal y arancelario inapelable.</p>
+                </div>
+                <div class="bg-white p-10 md:p-12 hover:bg-navy hover:text-white transition-all duration-500 group">
+                    <i class="fas fa-ship text-accent text-2xl md:text-3xl mb-8 block"></i>
+                    <h4 class="font-display text-lg md:text-xl mb-4">Despacho</h4>
+                    <p class="text-sm opacity-60 leading-relaxed font-light">Operación ágil en aduanas terrestres, marítimas y aéreas clave de la República.</p>
+                </div>
+                <div class="bg-white p-10 md:p-12 hover:bg-navy hover:text-white transition-all duration-500 group">
+                    <i class="fas fa-truck-fast text-accent text-2xl md:text-3xl mb-8 block"></i>
+                    <h4 class="font-display text-lg md:text-xl mb-4">Transporte</h4>
+                    <p class="text-sm opacity-60 leading-relaxed font-light">Coordinación multimodal con visibilidad operativa y monitoreo constante.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contacto -->
+    <section id="contacto" class="py-16 md:py-32 bg-white">
+        <div class="max-w-6xl mx-auto px-6 flex flex-col lg:flex-row gap-12 lg:gap-20 items-start">
+            <div class="lg:w-1/2">
+                <h2 class="font-display text-3xl md:text-5xl text-navy mb-8">Establezcamos una <br class="hidden md:block"> <span class="text-accent italic text-balance">estrategia ganadora.</span></h2>
+                <p class="text-navy/60 text-base md:text-lg mb-12 font-light text-balance">
+                    Treinta años de experiencia en campo están listos para respaldar su negocio. Permítanos ofrecerle la seguridad que su empresa requiere.
+                </p>
+                <div class="space-y-6">
+                    <div class="flex items-center gap-6 group">
+                        <div class="w-10 h-10 md:w-12 md:h-12 border border-slate-200 flex items-center justify-center text-accent group-hover:bg-accent group-hover:text-white transition-all">
+                            <i class="fas fa-phone-alt text-sm"></i>
+                        </div>
+                        <span class="text-xs md:text-sm font-bold tracking-[0.2em] uppercase text-navy/80">+52 55 2488 8576</span>
+                    </div>
+                    <div class="flex items-center gap-6 group">
+                        <div class="w-10 h-10 md:w-12 md:h-12 border border-slate-200 flex items-center justify-center text-accent group-hover:bg-accent group-hover:text-white transition-all">
+                            <i class="fas fa-envelope-open-text text-sm"></i>
+                        </div>
+                        <span class="text-xs md:text-sm font-bold tracking-[0.2em] uppercase text-navy/80">jesusglez331@gmail.com</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:w-1/2 w-full bg-slate p-8 md:p-12 card-shadow">
+                <form id="contact-form" class="space-y-6 md:space-y-8">
+                    <div class="space-y-2">
+                        <label class="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Nombre Completo</label>
+                        <input type="text" id="form-nombre" required class="w-full bg-transparent border-b border-navy/10 py-3 outline-none focus:border-accent transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Empresa / Cargo</label>
+                        <input type="text" id="form-empresa" class="w-full bg-transparent border-b border-navy/10 py-3 outline-none focus:border-accent transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Mensaje</label>
+                        <textarea id="form-mensaje" rows="3" class="w-full bg-transparent border-b border-navy/10 py-3 outline-none focus:border-accent transition-all" placeholder="Háblenos de su necesidad operativa o legal..."></textarea>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        <button type="submit" id="btn-cloud" class="w-full bg-navy text-white py-4 font-bold uppercase text-[9px] md:text-[10px] tracking-[0.3em] hover:bg-accent transition-all shadow-xl">
+                            Enviar Solicitud a la Firma
+                        </button>
+                        <button type="button" id="btn-whatsapp" class="w-full bg-emerald-600 text-white py-4 font-bold uppercase text-[9px] md:text-[10px] tracking-[0.3em] hover:bg-emerald-700 transition-all flex items-center justify-center gap-2">
+                            <i class="fab fa-whatsapp"></i> Contactar por WhatsApp
+                        </button>
+                    </div>
+                </form>
+                <div id="form-success" class="hidden text-center py-10">
+                    <i class="fas fa-check-circle text-emerald-500 text-5xl mb-4"></i>
+                    <h5 class="text-xl font-display text-navy">¡Mensaje Recibido!</h5>
+                    <p class="text-slate-500 text-sm mt-2">Nuestra firma se pondrá en contacto a la brevedad.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin Panel (Para que veas tus mensajes) -->
+    <section class="py-12 bg-slate-100 border-t border-slate-200">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="flex items-center gap-3 mb-6">
+                <i class="fas fa-lock text-slate-400 text-xs"></i>
+                <h5 class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Panel de Prospectos Recibidos (Privado)</h5>
+            </div>
+            <div id="leads-list" class="bg-white rounded-xl shadow-inner max-h-[400px] overflow-y-auto border border-slate-200">
+                <div class="p-10 text-center text-slate-400 text-sm italic">
+                    Esperando mensajes entrantes...
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 md:py-16 px-6 bg-navy text-white/40 border-t border-white/5">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
+            <div class="flex items-center gap-4">
+                <span class="font-display text-xl text-white tracking-wide">GR <span class="text-accent">LEGACY</span></span>
+            </div>
+            <p class="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-center text-balance">
+                González Robles & Asociados S.C. • 30 Años de Trayectoria • México
+            </p>
+            <div class="flex gap-8 text-white/60">
+                <a href="#" class="hover:text-white transition-colors"><i class="fab fa-linkedin-in text-lg"></i></a>
+                <a href="#" class="hover:text-white transition-colors text-[9px] font-bold uppercase tracking-widest border border-white/10 px-4 py-1">Privacidad</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Overlay Menú Móvil -->
+    <div id="mobile-menu" class="fixed inset-0 bg-navy z-[60] flex flex-col items-center justify-center gap-8 transition-transform translate-x-full duration-500 lg:hidden overflow-y-auto py-10">
+        <div id="mobile-close" class="absolute top-8 right-8 text-white text-3xl p-2">
+            <i class="fas fa-times"></i>
+        </div>
+        <a href="#trayectoria" class="text-white text-3xl font-display hover:text-accent transition-colors">Trayectoria</a>
+        <a href="#especializacion" class="text-white text-3xl font-display hover:text-accent transition-colors">Especialización</a>
+        <a href="#equipo" class="text-white text-3xl font-display hover:text-accent transition-colors">La Firma</a>
+        <a href="#contacto" class="text-accent text-xl font-bold border border-accent px-10 py-4 mt-4">Contacto</a>
+    </div>
+
+    <script type="module">
+        import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const navbar = document.getElementById('navbar');
+        const logoText = document.getElementById('logo-text');
+        const navLinks = document.getElementById('nav-links');
+        const mobileToggle = document.getElementById('mobile-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileClose = document.getElementById('mobile-close');
+
+        // Contact Form Logic
+        const form = document.getElementById('contact-form');
+        const successMsg = document.getElementById('form-success');
+        const btnWa = document.getElementById('btn-whatsapp');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('form-nombre').value;
+            const empresa = document.getElementById('form-empresa').value;
+            const mensaje = document.getElementById('form-mensaje').value;
+
+            // Guardar en la nube (Privado)
+            if (window.db && window.auth.currentUser) {
+                try {
+                    await addDoc(collection(window.db, 'artifacts', window.appId, 'public', 'data', 'prospectos'), {
+                        nombre,
+                        empresa,
+                        mensaje,
+                        timestamp: serverTimestamp()
+                    });
+                    form.classList.add('hidden');
+                    successMsg.classList.remove('hidden');
+                } catch (err) {
+                    console.error("Error al guardar mensaje:", err);
+                }
+            }
+        });
+
+        // WhatsApp Direct Logic
+        btnWa.addEventListener('click', () => {
+            const nombre = document.getElementById('form-nombre').value;
+            const empresa = document.getElementById('form-empresa').value;
+            const mensaje = document.getElementById('form-mensaje').value;
+            const texto = `Hola, mi nombre es ${nombre} de la empresa ${empresa}. Mi consulta es: ${mensaje}`;
+            const url = `https://wa.me/525524888576?text=${encodeURIComponent(texto)}`;
+            window.open(url, '_blank');
+        });
+
+        // Scroll Effects
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('bg-white', 'shadow-2xl', 'py-3');
+                navbar.classList.remove('py-4', 'md:py-6');
+                logoText.classList.replace('text-white', 'text-navy');
+                navLinks?.classList.replace('text-white/80', 'text-navy/80');
+                mobileToggle?.classList.replace('text-white', 'text-navy');
+            } else {
+                navbar.classList.remove('bg-white', 'shadow-2xl', 'py-3');
+                navbar.classList.add('py-4', 'md:py-6');
+                logoText.classList.replace('text-navy', 'text-white');
+                navLinks?.classList.replace('text-navy/80', 'text-white/80');
+                mobileToggle?.classList.replace('text-navy', 'text-white');
+            }
+        });
+
+        mobileToggle?.addEventListener('click', () => {
+            mobileMenu.classList.remove('translate-x-full');
+            document.body.style.overflow = 'hidden';
+        });
+        
+        const closeMenu = () => {
+            mobileMenu.classList.add('translate-x-full');
+            document.body.style.overflow = ''; 
+        };
+
+        mobileClose?.addEventListener('click', closeMenu);
+        document.querySelectorAll('#mobile-menu a').forEach(link => {
+            link.addEventListener('click', closeMenu);
+        });
+    </script>
+</body>
+</html>
